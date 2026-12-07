@@ -2,6 +2,7 @@
 운동 칼로리 계산기 - 응용 SW
 calorie_model.py가 저장한 모델을 joblib으로 불러와 다음 기능을 제공한다.
   1. 운동 소모 칼로리 계산
+  2. 음식 칼로리를 태우는 데 필요한 운동 시간 계산
 
 실행: python calorie_app.py   (먼저 python calorie_model.py 로 모델을 만들어 둔다)
 """
@@ -50,6 +51,16 @@ def show_burned_calories(kcal, user):
     print(f"\n[기능 1] {user['Duration']:.0f}분 운동으로 약 {kcal:.0f} kcal를 소모했어요.")
 
 
+# 기능 2: 먹은 음식의 칼로리를 태우는 데 필요한 운동 시간 계산
+def show_food_burn_time(kcal, user):
+    food_kcal = read_number("\n먹은 음식의 칼로리 (kcal, 1~5000): ", 1, 5000)
+    kcal_per_min = kcal / user["Duration"]   # 이번 운동 강도에서 1분에 태우는 칼로리
+    minutes = food_kcal / kcal_per_min
+    print(f"[기능 2] {food_kcal:.0f} kcal를 태우려면 지금과 같은 강도로 약 {minutes:.0f}분 운동해야 해요.")
+    print(f"         (1분에 {kcal_per_min:.1f} kcal 소모, 이번 운동으로 음식 칼로리의 "
+          f"{min(kcal / food_kcal, 1) * 100:.0f}%를 태웠어요)")
+
+
 def main():
     if not MODEL_PATH.is_file():
         raise SystemExit("모델 파일이 없습니다. 먼저 python calorie_model.py 를 실행해 주세요.")
@@ -71,6 +82,7 @@ def main():
     kcal = predict_calories(model, user)
 
     show_burned_calories(kcal, user)
+    show_food_burn_time(kcal, user)
 
 
 if __name__ == "__main__":
