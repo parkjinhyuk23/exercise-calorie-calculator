@@ -3,6 +3,7 @@
 calorie_model.py가 저장한 모델을 joblib으로 불러와 다음 기능을 제공한다.
   1. 운동 소모 칼로리 계산
   2. 음식 칼로리를 태우는 데 필요한 운동 시간 계산
+  3. 같은 성별·나이대와 운동 효율 비교
 
 실행: python calorie_app.py   (먼저 python calorie_model.py 로 모델을 만들어 둔다)
 """
@@ -14,6 +15,7 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "calorie_model.joblib"
+DATA_DIR = BASE_DIR / "dataset"
 FEATURES = ["Gender", "Age", "Height", "Weight", "Duration", "Heart_Rate"]
 
 
@@ -61,6 +63,22 @@ def show_food_burn_time(kcal, user):
           f"{min(kcal / food_kcal, 1) * 100:.0f}%를 태웠어요)")
 
 
+# 기능 3: 같은 성별·나이대의 평균과 운동 효율(1분당 소모 칼로리) 비교
+def show_efficiency(kcal, user):
+    data = pd.merge(pd.read_csv(DATA_DIR / "exercise.csv"),
+                    pd.read_csv(DATA_DIR / "calories.csv"), on="User_ID")
+    gender = "male" if user["Gender"] == 1 else "female"
+    decade = int(user["Age"] // 10 * 10)                       # 25세 -> 20대
+    group = data[(data["Gender"] == gender) & (data["Age"] // 10 * 10 == decade)]
+    average = (group["Calories"] / group["Duration"]).mean()   # 그룹의 1분당 평균 소모 칼로리
+    mine = kcal / user["Duration"]
+    ratio = (mine / average - 1) * 100
+    grade = "우수" if ratio >= 10 else ("노력 필요" if ratio <= -10 else "보통")
+    label = f"{'남성' if gender == 'male' else '여성'} {decade}대"
+    print(f"\n[기능 3] 운동 효율: 1분에 {mine:.1f} kcal -> {label} 평균 {average:.1f} kcal보다 "
+          f"{abs(ratio):.0f}% {'높아요' if ratio >= 0 else '낮아요'} ({grade})")
+
+
 def main():
     if not MODEL_PATH.is_file():
         raise SystemExit("모델 파일이 없습니다. 먼저 python calorie_model.py 를 실행해 주세요.")
@@ -83,6 +101,7 @@ def main():
 
     show_burned_calories(kcal, user)
     show_food_burn_time(kcal, user)
+    show_efficiency(kcal, user)
 
 
 if __name__ == "__main__":
